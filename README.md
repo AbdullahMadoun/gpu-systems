@@ -10,13 +10,15 @@ profilers on Modal cloud GPUs.
 
 My solutions to [LeetGPU](https://leetgpu.com) problems, in `cuda_src/challenges/`. Each one
 implements the site's fixed `solve()` interface and is written for its benchmark harness.
+Times and percentiles are as LeetGPU reported them for my submission (December 2026; percentiles
+move as others submit).
 
-| Kernel | What it does | Techniques |
-| :--- | :--- | :--- |
-| `reduction.cu` | Sum of a float array | 8 loads per thread, warp shuffles, one shared-memory slot per warp, one `atomicAdd` per block |
-| `softmax.cu` | Softmax over a float array | three kernels (global max, exponentials and sum, scale); a float `atomicMax` built from the integer atomics |
-| `rmsnorm.cu` | RMSNorm over a whole vector | `float4` loads with a scalar tail, block-level sum of squares, one scale pass |
-| `embedding_layernorm.cu` | Token + position embedding fused with LayerNorm | one warp per token, the row kept in registers, two-pass variance |
+| Kernel | What it does | Techniques | Time | Percentile |
+| :--- | :--- | :--- | ---: | ---: |
+| `reduction.cu` | Sum of a float array | 8 loads per thread, warp shuffles, one shared-memory slot per warp, one `atomicAdd` per block | 0.04 ms | 87.3 |
+| `softmax.cu` | Softmax over a float array | three kernels (global max, exponentials and sum, scale); a float `atomicMax` built from the integer atomics | 0.70 ms | 46.7 |
+| `rmsnorm.cu` | RMSNorm over a whole vector | `float4` loads with a scalar tail, block-level sum of squares, one scale pass | 0.05 ms | 75.7 |
+| `embedding_layernorm.cu` | Token + position embedding fused with LayerNorm | one warp per token, the row kept in registers, two-pass variance | 0.14 ms | 50.0 |
 
 ## Triton kernels and FlashAttention-2 (summer 2026)
 
