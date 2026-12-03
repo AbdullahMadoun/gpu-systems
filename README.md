@@ -2,8 +2,9 @@
 
 My GPU self-study from summer 2026: Stanford CS336 Assignment 2, six chapters of
 *Programming Massively Parallel Processors* (PMPP), and GPU MODE lectures. It has
-FlashAttention-2 in PyTorch and Triton, fused Triton kernels, CUDA matmul tiling, a DDP
-harness, and scripts that run tests and profilers on Modal cloud GPUs.
+FlashAttention-2 in PyTorch and Triton, fused Triton kernels, CUDA kernels written by hand
+(tiled matmul, warp-shuffle reductions, softmax, fused embedding + LayerNorm), a DDP harness,
+and scripts that run tests and profilers on Modal cloud GPUs.
 
 ## Results
 
@@ -35,7 +36,7 @@ events in `notebooks/tile_vs_non_tile_mm_colab.py`:
 | `src/gpu_systems/kernels/triton_rmsnorm.py` | RMSNorm in Triton. |
 | `src/gpu_systems/kernels/cuda_extensions.py` | CUDA kernels compiled with `torch.utils.cpp_extension.load_inline`: RGB to grayscale and RGB box blur (PMPP exercises). |
 | `cuda_src/tile.cu` | Naive and 32×32 shared-memory tiled matmul. |
-| `cuda_src/challenges/` | Kernel practice problems written by hand behind a fixed `solve()` interface: a sum reduction (per-thread loads, warp shuffles, one shared-memory slot per warp, one atomic per block), a three-kernel softmax (global max through a float `atomicMax` trick, exponentials and sum, then a scale), and a fused embedding lookup + LayerNorm (one warp per token, the row kept in registers, two-pass variance). |
+| `cuda_src/challenges/` | Practice kernels behind a fixed `solve()` interface. `reduction.cu`: sum with warp shuffles, one shared-memory slot per warp and one atomic per block. `softmax.cu`: three kernels (global max, exponentials and sum, scale). `embedding_layernorm.cu`: token + position embedding and LayerNorm fused, one warp per token. |
 | `cuda_src/drafts/` | Unfinished SwiGLU and matmul launchers. They don't compile yet. |
 | `src/gpu_systems/benchmark.py`, `model_configs.py` | CS336 timing harness: forward, forward+backward and full training step for GPT-2-style configs from small to 10B. |
 | `src/gpu_systems/mixed_precision.py` | Autocast toy model that prints which layers run in FP16 and which stay in FP32. |
