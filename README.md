@@ -36,7 +36,7 @@ events in `notebooks/tile_vs_non_tile_mm_colab.py`:
 | `src/gpu_systems/kernels/triton_rmsnorm.py` | RMSNorm in Triton. |
 | `src/gpu_systems/kernels/cuda_extensions.py` | CUDA kernels compiled with `torch.utils.cpp_extension.load_inline`: RGB to grayscale and RGB box blur (PMPP exercises). |
 | `cuda_src/tile.cu` | Naive and 32×32 shared-memory tiled matmul. |
-| `cuda_src/challenges/` | Practice kernels behind a fixed `solve()` interface. `reduction.cu`: sum with warp shuffles, one shared-memory slot per warp and one atomic per block. `softmax.cu`: three kernels (global max, exponentials and sum, scale). `rmsnorm.cu`: RMSNorm over a whole vector with `float4` loads (sum of squares reduced across blocks, then one scale pass). `embedding_layernorm.cu`: token + position embedding and LayerNorm fused, one warp per token. |
+| `cuda_src/challenges/` | My solutions to LeetGPU problems (fixed `solve()` interface, written for its benchmark harness). `reduction.cu`: sum with warp shuffles, one shared-memory slot per warp and one atomic per block. `softmax.cu`: three kernels (global max, exponentials and sum, scale). `rmsnorm.cu`: RMSNorm over a whole vector with `float4` loads (sum of squares reduced across blocks, then one scale pass). `embedding_layernorm.cu`: token + position embedding and LayerNorm fused, one warp per token. |
 | `cuda_src/drafts/` | Unfinished SwiGLU and matmul launchers. They don't compile yet. |
 | `src/gpu_systems/benchmark.py`, `model_configs.py` | CS336 timing harness: forward, forward+backward and full training step for GPT-2-style configs from small to 10B. |
 | `src/gpu_systems/mixed_precision.py` | Autocast toy model that prints which layers run in FP16 and which stay in FP32. |
