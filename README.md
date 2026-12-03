@@ -1,12 +1,24 @@
 # GPU Systems: Kernels and Profiling
 
-My GPU self-study from summer 2026: Stanford CS336 Assignment 2, six chapters of
-*Programming Massively Parallel Processors* (PMPP), and GPU MODE lectures. It has
-FlashAttention-2 in PyTorch and Triton, fused Triton kernels, CUDA kernels written by hand
-(tiled matmul, warp-shuffle reductions, softmax, RMSNorm, fused embedding + LayerNorm), a DDP harness,
-and scripts that run tests and profilers on Modal cloud GPUs.
+My GPU work, newest first: CUDA kernels written by hand for LeetGPU problems (December 2026),
+then my summer 2026 self-study (Stanford CS336 Assignment 2, six chapters of *Programming
+Massively Parallel Processors*, GPU MODE lectures): FlashAttention-2 in PyTorch and Triton,
+fused Triton kernels, tiled CUDA matmul, a DDP harness, and scripts that run tests and
+profilers on Modal cloud GPUs.
 
-## Results
+## Hand-written CUDA kernels (LeetGPU, December 2026)
+
+My solutions to [LeetGPU](https://leetgpu.com) problems, in `cuda_src/challenges/`. Each one
+implements the site's fixed `solve()` interface and is written for its benchmark harness.
+
+| Kernel | What it does | Techniques |
+| :--- | :--- | :--- |
+| `reduction.cu` | Sum of a float array | 8 loads per thread, warp shuffles, one shared-memory slot per warp, one `atomicAdd` per block |
+| `softmax.cu` | Softmax over a float array | three kernels (global max, exponentials and sum, scale); a float `atomicMax` built from the integer atomics |
+| `rmsnorm.cu` | RMSNorm over a whole vector | `float4` loads with a scalar tail, block-level sum of squares, one scale pass |
+| `embedding_layernorm.cu` | Token + position embedding fused with LayerNorm | one warp per token, the row kept in registers, two-pass variance |
+
+## Triton kernels and FlashAttention-2 (summer 2026)
 
 Triton kernels against naive eager-mode PyTorch versions of the same ops, measured on one
 NVIDIA A10G (24 GB) through Modal in August 2026. Timings move a little between runs.
@@ -16,6 +28,8 @@ NVIDIA A10G (24 GB) through Modal in August 2026. Timings move a little between 
 | Fused softmax (`triton_softmax.py`) vs naive PyTorch softmax | B=4, S=512, V=32,768 | 1.85 ms | 0.49 ms | 3.77× |
 | RMSNorm (`triton_rmsnorm.py`) vs naive PyTorch RMSNorm | D=4,096 | 0.42 ms | 0.18 ms | 2.33× |
 | FlashAttention-2 vs standard attention | S=2,048 | 6.12 ms | 2.14 ms | 2.86× |
+
+## First CUDA kernels (summer 2026)
 
 Naive vs 32×32 shared-memory tiled CUDA matmul (`cuda_src/tile.cu`), timed with CUDA
 events in `notebooks/tile_vs_non_tile_mm_colab.py`:
@@ -30,13 +44,13 @@ events in `notebooks/tile_vs_non_tile_mm_colab.py`:
 
 | Path | What it is |
 | :--- | :--- |
+| `cuda_src/challenges/` | The LeetGPU kernels above. |
 | `src/gpu_systems/kernels/flash_attention.py` | FlashAttention-2 forward in plain PyTorch: Q and K tiles, a running row max, online softmax rescaling. Checked against standard attention. |
 | `src/gpu_systems/kernels/triton_flash_attn.py` | The same forward pass as a Triton kernel with block pointers (`tl.make_block_ptr`, `tl.advance`). |
 | `src/gpu_systems/kernels/triton_softmax.py` | Single-pass fused softmax (the benchmarked one), plus a tiled online softmax written on the way to FlashAttention-2. |
 | `src/gpu_systems/kernels/triton_rmsnorm.py` | RMSNorm in Triton. |
 | `src/gpu_systems/kernels/cuda_extensions.py` | CUDA kernels compiled with `torch.utils.cpp_extension.load_inline`: RGB to grayscale and RGB box blur (PMPP exercises). |
 | `cuda_src/tile.cu` | Naive and 32×32 shared-memory tiled matmul. |
-| `cuda_src/challenges/` | My solutions to LeetGPU problems (fixed `solve()` interface, written for its benchmark harness). `reduction.cu`: sum with warp shuffles, one shared-memory slot per warp and one atomic per block. `softmax.cu`: three kernels (global max, exponentials and sum, scale). `rmsnorm.cu`: RMSNorm over a whole vector with `float4` loads (sum of squares reduced across blocks, then one scale pass). `embedding_layernorm.cu`: token + position embedding and LayerNorm fused, one warp per token. |
 | `cuda_src/drafts/` | Unfinished SwiGLU and matmul launchers. They don't compile yet. |
 | `src/gpu_systems/benchmark.py`, `model_configs.py` | CS336 timing harness: forward, forward+backward and full training step for GPT-2-style configs from small to 10B. |
 | `src/gpu_systems/mixed_precision.py` | Autocast toy model that prints which layers run in FP16 and which stay in FP32. |
